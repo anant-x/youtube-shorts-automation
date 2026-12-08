@@ -1,8 +1,6 @@
 # YouTube Shorts Automation
 
 [![Auto Shorts](https://github.com/anant-x/youtube-shorts-automation/actions/workflows/upload.yml/badge.svg)](https://github.com/anant-x/youtube-shorts-automation/actions/workflows/upload.yml)
-[![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 
 Generate a vertical short-form video, create a voice-over, and upload the finished Short to YouTube. The pipeline can run locally or every six hours through GitHub Actions.
 
@@ -49,6 +47,8 @@ Optional API keys:
 - `PEXELS_API_KEY` for portrait stock footage
 
 ## Quick Start
+
+Start with a local render. YouTube credentials are only needed when you’re ready to upload. Verify that `shorts.mp4` and `title.txt` look right before running the uploader or enabling the scheduled workflow.
 
 ### 1. Clone and install
 
