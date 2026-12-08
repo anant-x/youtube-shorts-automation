@@ -15,7 +15,6 @@ import argparse
 import base64
 import json
 import os
-import pickle
 import sys
 from pathlib import Path
 
@@ -105,45 +104,34 @@ def save_token_json(creds) -> None:
     log("auth", f"Saved refreshed token to {TOKEN_JSON_PATH}")
 
 
-def load_token_pickle_creds():
-    from google.oauth2.credentials import Credentials
-
-    with open(TOKEN_PICKLE_PATH, "rb") as token_file:
-        creds = pickle.load(token_file)
-    if isinstance(creds, Credentials):
-        save_token_json(creds)
-        log("auth", "Migrated token.pickle → token.json")
-        return creds
-    raise RuntimeError("token.pickle format not recognized.")
-
-
 def write_token_secret(env_name: str) -> bool:
     data = decode_base64_secret(env_name)
     if data is None:
         return False
 
-    if data.lstrip()[:1] in (b"{", b"["):
-        TOKEN_JSON_PATH.write_bytes(data)
-        log("auth", f"Wrote token.json from {env_name}")
-        return True
+    try:
+        token_info = json.loads(data)
+    except (UnicodeDecodeError, ValueError):
+        raise RuntimeError(
+            f"{env_name} must contain base64-encoded token.json. "
+            "Run python uploader.py --authenticate to generate a new token."
+        ) from None
+    if not isinstance(token_info, dict):
+        raise RuntimeError(f"{env_name} must contain a JSON object.")
 
-    TOKEN_PICKLE_PATH.write_bytes(data)
-    log("auth", f"Wrote legacy token.pickle from {env_name}")
-    load_token_pickle_creds()
+    TOKEN_JSON_PATH.write_text(json.dumps(token_info), encoding="utf-8")
+    log("auth", f"Wrote token.json from {env_name}")
     return True
 
 
 def ensure_token_file() -> None:
-    if TOKEN_JSON_PATH.exists():
+    if TOKEN_JSON_PATH.is_file():
         log("auth", f"Using {TOKEN_JSON_PATH}")
         return
+    if write_token_secret("GOOGLE_TOKEN") or write_token_secret("GOOGLE_TOKEN_JSON"):
+        return
     if TOKEN_PICKLE_PATH.exists():
-        load_token_pickle_creds()
-        return
-    if write_token_secret("GOOGLE_TOKEN"):
-        return
-    if write_token_secret("GOOGLE_TOKEN_JSON"):
-        return
+        log("auth", "Ignoring legacy token.pickle; authenticate to create token.json.")
 
 
 def load_authorized_user_credentials(scopes: list[str]):
@@ -182,13 +170,17 @@ def get_credentials():
     ensure_credentials_file()
     ensure_token_file()
 
-    creds = load_authorized_user_credentials(YOUTUBE_SCOPES)
+    creds = (
+        load_authorized_user_credentials(YOUTUBE_SCOPES)
+        if TOKEN_JSON_PATH.is_file()
+        else None
+    )
 
-    if creds.valid:
+    if creds and creds.valid:
         log("auth", "OAuth token is valid.")
         return creds
 
-    if creds.expired and creds.refresh_token:
+    if creds and creds.expired and creds.refresh_token:
         try:
             log("auth", "Refreshing expired OAuth token...")
             creds.refresh(Request())

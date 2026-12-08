@@ -158,6 +158,8 @@ base64 -w 0 credentials.json
 base64 -w 0 token.json
 ```
 
+The Python uploader accepts JSON OAuth tokens only. If you have a legacy `token.pickle`, run `python uploader.py --authenticate` to generate a fresh `token.json` and replace any older CI secret.
+
 OAuth refresh tokens can expire or be revoked. Re-run the local authentication step and replace `GOOGLE_TOKEN` if CI starts reporting token errors.
 
 ## Generated Files
