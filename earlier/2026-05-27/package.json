@@ -1,0 +1,12 @@
+{
+  "name": "youtube-shorts-automation",
+  "private": true,
+  "scripts": {
+    "start": "node app.js",
+    "auth": "node app.js --authenticate",
+    "upload": "node app.js"
+  },
+  "dependencies": {
+    "googleapis": "^171.4.0"
+  }
+}

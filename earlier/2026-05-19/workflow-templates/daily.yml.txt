@@ -1,0 +1,52 @@
+name: Auto Shorts Bot
+
+on:
+  schedule:
+    - cron: "0 14 * * *"
+  workflow_dispatch:
+
+jobs:
+  create-and-upload:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.11"
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Create YouTube Short
+        run: python main.py
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+
+      - name: Upload YouTube Short
+        # GOOGLE_TOKEN must be the base64 encoded content of token.pickle.
+        # It is decoded at runtime before uploader.py reads token.pickle.
+        run: |
+          python - <<'PY'
+          import base64
+          import os
+
+          encoded_token = os.environ.get("GOOGLE_TOKEN", "")
+          if not encoded_token:
+              raise SystemExit("GOOGLE_TOKEN secret is missing.")
+
+          with open("token.pickle", "wb") as token_file:
+              token_file.write(base64.b64decode(encoded_token))
+          PY
+          python uploader.py
+        env:
+          GOOGLE_TOKEN: ${{ secrets.GOOGLE_TOKEN }}
